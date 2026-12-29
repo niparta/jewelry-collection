@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Niparta Atelier Console</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="../" class="brand">
+        <span class="brand-title">NIPARTA</span>
+        <span class="brand-sub">Private Studio Console</span>
+      </a>
+      <a href="../" class="btn btn-outline btn-sm">← Back to Showcase</a>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container" style="max-width: 880px;">
+      <div class="panel-card">
+        <div id="adminLoginView">
+          <span class="eyebrow">Restricted Access</span>
+          <h1 style="font-family: var(--font-display); font-size: 2.2rem; margin-bottom: 0.5rem;">Atelier Admin Login</h1>
+          <p style="font-size: 0.88rem; color: var(--ink-bark); margin-bottom: 1.25rem;">
+            Sign in to monitor registered users, manage bans, moderate product comments, and read direct admin messages.
+          </p>
+          <form id="adminLoginForm" style="max-width: 380px;">
+            <div class="form-group">
+              <label for="adminUser">Username</label>
+              <input id="adminUser" type="text" class="form-control" required placeholder="Username" />
+            </div>
+            <div class="form-group">
+              <label for="adminPass">Password</label>
+              <input id="adminPass" type="password" class="form-control" required placeholder="Password" />
+            </div>
+            <p id="adminError" style="color: #9f3a38; font-size: 0.82rem; margin-bottom: 0.75rem; display: none;"></p>
+            <button type="submit" class="btn btn-primary">Unlock Console</button>
+          </form>
+        </div>
+
+        <div id="adminDashboardView" style="display: none;">
+          <div class="modal-header">
+            <div>
+              <span class="eyebrow" style="margin-bottom: 0.25rem;">Atelier Admin</span>
+              <h3>Studio Dashboard</h3>
+            </div>
+            <button id="adminRefreshBtn" class="btn btn-outline btn-sm" type="button">Refresh Data</button>
+          </div>
+
+          <div class="admin-tabs">
+            <button class="filter-pill active" data-admin-tab="users" type="button">Users</button>
+            <button class="filter-pill" data-admin-tab="comments" type="button">Comments &amp; Replies</button>
+            <button class="filter-pill" data-admin-tab="messages" type="button">Admin Messages</button>
+          </div>
+
+          <div id="adminContentArea">Loading...</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="../js/admin.js"></script>
+</body>
+</html>

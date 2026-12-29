@@ -7,7 +7,10 @@ service cloud.firestore {
     match /comments/{commentId} {
       allow read, write: if true;
     }
-    match /enquiries/{enquiryId} {
+    match /productLikes/{productId} {
+      allow read, write: if true;
+    }
+    match /adminMessages/{msgId} {
       allow read, write: if true;
     }
   }

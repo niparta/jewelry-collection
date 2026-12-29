@@ -1,15 +1,12 @@
-import { ADMIN_USERNAME, ADMIN_PASS_HASH } from "./config.js";
 import {
-  sha256,
   loginOrRegisterUser,
   checkUserBanStatus,
+  fetchAllProductLikes,
+  toggleProductLike,
   fetchComments,
   postComment,
-  deleteCommentById,
-  submitEnquiry,
-  fetchAllUsers,
-  setUserBanned,
-  fetchAllEnquiries
+  toggleCommentLike,
+  submitAdminMessage
 } from "./firebase-service.js";
 
 const MATERIALS = [
@@ -70,18 +67,18 @@ const PRODUCTS = [
   }
 ];
 
-// App State
 const state = {
   category: "all",
   selectedMaterials: Object.fromEntries(PRODUCTS.map((p) => [p.id, MATERIALS[0].id])),
   bag: JSON.parse(localStorage.getItem("niparta_bag") || "[]"),
   user: JSON.parse(localStorage.getItem("niparta_user") || "null"),
   authMode: "login",
-  adminUnlocked: false,
-  adminTab: "users"
+  productLikes: {},
+  allComments: [],
+  activeChatProductId: null,
+  selectedRating: 5
 };
 
-// Helpers
 const $ = (id) => document.getElementById(id);
 
 function showToast(msg) {
@@ -104,12 +101,21 @@ function getProductPrice(product, materialId) {
   return Math.max(25, product.basePrice + mat.delta);
 }
 
+function getProductStats(productId) {
+  const topComments = state.allComments.filter((c) => c.productId === productId && !c.parentId);
+  const totalThreads = state.allComments.filter((c) => c.productId === productId).length;
+  const ratings = topComments.map((c) => c.rating).filter((r) => typeof r === "number");
+  const avg = ratings.length ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1) : "5.0";
+  const likedBy = state.productLikes[productId] || [];
+  const isLiked = state.user ? likedBy.includes(state.user.userId) : false;
+  return { count: totalThreads, avg, likeCount: likedBy.length, isLiked };
+}
+
 function saveBag() {
   localStorage.setItem("niparta_bag", JSON.stringify(state.bag));
   renderBag();
 }
 
-// Render Products
 function renderProducts() {
   const grid = $("productGrid");
   const filtered = state.category === "all"
@@ -121,6 +127,7 @@ function renderProducts() {
       const activeMatId = state.selectedMaterials[p.id];
       const activeMat = MATERIALS.find((m) => m.id === activeMatId) || MATERIALS[0];
       const price = getProductPrice(p, activeMatId);
+      const stats = getProductStats(p.id);
 
       const swatchesHtml = MATERIALS.map(
         (m) => `
@@ -140,6 +147,7 @@ function renderProducts() {
           <div class="product-img-box">
             <img src="${p.image}" alt="${escapeHtml(p.name)}" loading="lazy" />
             <span class="product-category-tag">${p.category}</span>
+            <span class="product-rating-tag">★ ${stats.avg} (${stats.count})</span>
           </div>
           <div class="product-body">
             <div class="product-title-row">
@@ -151,12 +159,20 @@ function renderProducts() {
               <div class="material-picker-label">Material: ${escapeHtml(activeMat.name)}</div>
               <div class="material-swatches">${swatchesHtml}</div>
             </div>
+            <div class="product-social-row">
+              <button type="button" class="like-btn ${stats.isLiked ? "liked" : ""}" data-like-product="${p.id}">
+                ${stats.isLiked ? "♥" : "♡"} ${stats.likeCount}
+              </button>
+              <button type="button" class="text-action-btn open-chat-btn" data-id="${p.id}">
+                💬 Reviews &amp; Chat (${stats.count})
+              </button>
+            </div>
             <div class="product-actions">
               <button type="button" class="btn btn-primary btn-sm add-bag-btn" data-id="${p.id}">
                 Add to Selection
               </button>
-              <button type="button" class="btn btn-outline btn-sm quick-enquire-btn" data-id="${p.id}">
-                Enquire
+              <button type="button" class="btn btn-outline btn-sm open-chat-btn" data-id="${p.id}">
+                Reviews
               </button>
             </div>
           </div>
@@ -200,7 +216,7 @@ function renderBag() {
   const container = $("bagItemsContainer");
   if (!state.bag.length) {
     container.innerHTML = `<p style="color: var(--ink-muted); font-size: 0.9rem;">Your selection is empty. Pick a piece and customize its material to begin.</p>`;
-    $("enquirySelectionSummary").innerHTML = `No pieces selected yet — you can still send a general enquiry, or add pieces from the collection above.`;
+    $("selectedPiecesNotice").innerHTML = `No pieces selected yet — you can attach pieces from the collection above if you’d like.`;
     return;
   }
 
@@ -220,30 +236,121 @@ function renderBag() {
     )
     .join("");
 
-  $("enquirySelectionSummary").innerHTML = `
-    <strong>Selected Pieces (${totalCount}) — Est. $${totalUsd} USD:</strong><br/>
+  $("selectedPiecesNotice").innerHTML = `
+    <strong>Attached Pieces (${totalCount}) — Est. $${totalUsd} USD:</strong><br/>
     ${state.bag
       .map((i) => `• ${escapeHtml(i.name)} × ${i.qty} (<em>${escapeHtml(i.materialName)}</em>)`)
       .join("<br/>")}
   `;
 }
 
+// Per-Product YouTube-style Comments & Replies
+function openProductChat(productId) {
+  const product = PRODUCTS.find((p) => p.id === productId);
+  if (!product) return;
+  state.activeChatProductId = productId;
+  $("chatProductTitle").textContent = product.name;
+  renderProductChat();
+  $("productChatOverlay").classList.add("open");
+}
+
+function renderProductChat() {
+  const productId = state.activeChatProductId;
+  if (!productId) return;
+  const stats = getProductStats(productId);
+
+  $("chatProductMeta").textContent = `★ ${stats.avg} average • ${stats.count} comments & replies`;
+  const likeBtn = $("chatLikeBtn");
+  likeBtn.classList.toggle("liked", stats.isLiked);
+  likeBtn.innerHTML = `${stats.isLiked ? "♥" : "♡"} <span id="chatLikeCount">${stats.likeCount}</span> Likes`;
+
+  $("chatAuthStatus").innerHTML = state.user
+    ? `Commenting as <strong style="color:var(--accent-blue)">${escapeHtml(state.user.username)}</strong>`
+    : `<button type="button" id="chatSignInInline" class="text-action-btn">Sign in (Name &amp; Password) to post</button>`;
+  const inlineBtn = $("chatSignInInline");
+  if (inlineBtn) inlineBtn.addEventListener("click", openAuthModal);
+
+  const productComments = state.allComments.filter((c) => c.productId === productId);
+  const topLevel = productComments.filter((c) => !c.parentId);
+  const repliesByParent = {};
+  productComments
+    .filter((c) => c.parentId)
+    .reverse() // oldest reply first like YouTube
+    .forEach((r) => {
+      repliesByParent[r.parentId] = repliesByParent[r.parentId] || [];
+      repliesByParent[r.parentId].push(r);
+    });
+
+  const list = $("productCommentList");
+  if (!topLevel.length) {
+    list.innerHTML = `<p style="font-size:0.86rem; color:var(--ink-muted);">No reviews yet for this piece. Be the first to share your thoughts!</p>`;
+    return;
+  }
+
+  list.innerHTML = topLevel
+    .map((c) => {
+      const dateStr = c.createdAt?.toDate ? c.createdAt.toDate().toLocaleDateString() : "Just now";
+      const stars = c.rating ? `<div class="comment-stars">${"★".repeat(c.rating)}${"☆".repeat(5 - c.rating)}</div>` : "";
+      const likes = (c.likedBy || []).length;
+      const isLiked = state.user && (c.likedBy || []).includes(state.user.userId);
+      const replies = repliesByParent[c.id] || [];
+
+      const repliesHtml = replies.length
+        ? `<div class="reply-thread">
+            ${replies
+              .map((r) => {
+                const rDate = r.createdAt?.toDate ? r.createdAt.toDate().toLocaleDateString() : "Just now";
+                const rLikes = (r.likedBy || []).length;
+                const rLiked = state.user && (r.likedBy || []).includes(state.user.userId);
+                return `
+                  <div class="reply-item">
+                    <div class="comment-meta">
+                      <strong>${escapeHtml(r.username)}</strong>
+                      <span>${rDate}</span>
+                    </div>
+                    <p>${escapeHtml(r.text)}</p>
+                    <div class="comment-actions">
+                      <button type="button" class="text-action-btn comment-like-btn" data-cid="${r.id}">
+                        ${rLiked ? "♥" : "♡"} ${rLikes}
+                      </button>
+                    </div>
+                  </div>`;
+              })
+              .join("")}
+          </div>`
+        : "";
+
+      return `
+        <div class="comment-item">
+          <div class="comment-meta">
+            <strong>${escapeHtml(c.username)}</strong>
+            <span>${dateStr}</span>
+          </div>
+          ${stars}
+          <p style="font-size:0.9rem;">${escapeHtml(c.text)}</p>
+          <div class="comment-actions">
+            <button type="button" class="text-action-btn comment-like-btn" data-cid="${c.id}">
+              ${isLiked ? "♥" : "♡"} ${likes}
+            </button>
+            <button type="button" class="text-action-btn show-reply-btn" data-cid="${c.id}" data-user="${escapeHtml(c.username)}">
+              Reply (${replies.length})
+            </button>
+          </div>
+          <div class="reply-form-slot" id="reply-slot-${c.id}"></div>
+          ${repliesHtml}
+        </div>`;
+    })
+    .join("");
+}
+
 // Auth UI
 function updateAuthUI() {
   const trigger = $("authTriggerBtn");
-  const banner = $("commentAuthBanner");
-
   if (state.user) {
     trigger.textContent = `${state.user.username} (Sign Out)`;
-    banner.innerHTML = `<span class="badge badge-active">Signed in as ${escapeHtml(state.user.username)}</span>`;
-    if (!$("enquiryName").value) {
-      $("enquiryName").value = state.user.username;
-    }
+    if (!$("msgName").value) $("msgName").value = state.user.username;
   } else {
     trigger.textContent = "Sign In";
-    banner.innerHTML = `<button type="button" id="inlineSignInBtn" class="btn btn-outline btn-sm">Sign in (Name &amp; Password) to Comment</button>`;
-    const inlineBtn = $("inlineSignInBtn");
-    if (inlineBtn) inlineBtn.addEventListener("click", () => openAuthModal());
   }
 }
 
@@ -271,120 +378,24 @@ async function verifySessionBanStatus() {
   }
 }
 
-// Comments
-async function loadComments() {
-  const list = $("commentList");
+async function refreshSocialData() {
   try {
-    const comments = await fetchComments();
-    if (!comments.length) {
-      list.innerHTML = `<p style="font-size:0.85rem; color:var(--ink-muted);">Be the first to share a note on our handcrafted pieces.</p>`;
-      return;
-    }
-    list.innerHTML = comments
-      .map((c) => {
-        const dateStr = c.createdAt?.toDate
-          ? c.createdAt.toDate().toLocaleDateString()
-          : "Just now";
-        return `
-          <div class="comment-item">
-            <div class="comment-meta">
-              <strong>${escapeHtml(c.username)}</strong>
-              <span>${dateStr}</span>
-            </div>
-            <span class="comment-piece">${escapeHtml(c.pieceName || "General Collection")}</span>
-            <p style="font-size:0.88rem;">${escapeHtml(c.text)}</p>
-          </div>`;
-      })
-      .join("");
+    const [likes, comments] = await Promise.all([fetchAllProductLikes(), fetchComments()]);
+    state.productLikes = likes;
+    state.allComments = comments;
+    renderProducts();
+    if (state.activeChatProductId) renderProductChat();
   } catch (err) {
-    list.innerHTML = `<p style="font-size:0.85rem; color:var(--ink-muted);">Connect Firestore to view &amp; post live community reflections.</p>`;
+    console.warn("Could not load Firestore social data:", err);
   }
 }
 
-// Admin Panel
-async function renderAdminContent() {
-  const area = $("adminContentArea");
-  area.innerHTML = `<p style="font-size:0.86rem; color:var(--ink-muted);">Loading...</p>`;
-
-  try {
-    if (state.adminTab === "users") {
-      const users = await fetchAllUsers();
-      if (!users.length) {
-        area.innerHTML = `<p style="font-size:0.86rem; color:var(--ink-muted);">No registered users yet.</p>`;
-        return;
-      }
-      area.innerHTML = `
-        <table class="admin-table">
-          <thead>
-            <tr><th>Name</th><th>Status</th><th>Action</th></tr>
-          </thead>
-          <tbody>
-            ${users
-              .map(
-                (u) => `
-              <tr>
-                <td><strong>${escapeHtml(u.username)}</strong><br/><span style="font-size:0.75rem; color:var(--ink-muted);">${escapeHtml(u.userId)}</span></td>
-                <td><span class="badge ${u.banned ? "badge-banned" : "badge-active"}">${u.banned ? "Banned" : "Active"}</span></td>
-                <td>
-                  <button type="button" class="btn btn-sm ${u.banned ? "btn-outline" : "btn-danger"} toggle-ban-btn" data-userid="${escapeHtml(u.userId)}" data-banned="${u.banned ? "1" : "0"}">
-                    ${u.banned ? "Unban" : "Ban"}
-                  </button>
-                </td>
-              </tr>`
-              )
-              .join("")}
-          </tbody>
-        </table>`;
-    } else if (state.adminTab === "comments") {
-      const comments = await fetchComments();
-      if (!comments.length) {
-        area.innerHTML = `<p style="font-size:0.86rem; color:var(--ink-muted);">No comments yet.</p>`;
-        return;
-      }
-      area.innerHTML = comments
-        .map(
-          (c) => `
-          <div class="comment-item" style="margin-bottom:0.65rem; display:flex; justify-content:space-between; align-items:flex-start; gap:0.75rem;">
-            <div>
-              <strong>${escapeHtml(c.username)}</strong> <span style="font-size:0.75rem; color:var(--accent-terracotta);">(${escapeHtml(c.pieceName)})</span>
-              <p style="font-size:0.84rem; margin-top:0.2rem;">${escapeHtml(c.text)}</p>
-            </div>
-            <button type="button" class="btn btn-danger btn-sm delete-comment-btn" data-id="${c.id}">Delete</button>
-          </div>`
-        )
-        .join("");
-    } else {
-      const enquiries = await fetchAllEnquiries();
-      if (!enquiries.length) {
-        area.innerHTML = `<p style="font-size:0.86rem; color:var(--ink-muted);">No enquiries logged yet.</p>`;
-        return;
-      }
-      area.innerHTML = enquiries
-        .map(
-          (e) => `
-          <div class="comment-item" style="margin-bottom:0.7rem;">
-            <div class="comment-meta">
-              <strong>${escapeHtml(e.senderName)} (${escapeHtml(e.contactMethod)})</strong>
-              <span>$${e.totalUsd || 0} USD</span>
-            </div>
-            <p style="font-size:0.8rem; color:var(--ink-muted);">${escapeHtml(e.contactInfo)}</p>
-            <p style="font-size:0.85rem; margin-top:0.35rem;">${escapeHtml(e.message)}</p>
-          </div>`
-        )
-        .join("");
-    }
-  } catch (err) {
-    area.innerHTML = `<p style="color:#9f3a38; font-size:0.85rem;">Error loading Firestore data: ${escapeHtml(err.message)}</p>`;
-  }
-}
-
-// Event Listeners
 document.addEventListener("DOMContentLoaded", () => {
   renderProducts();
   renderBag();
   updateAuthUI();
   verifySessionBanStatus();
-  loadComments();
+  refreshSocialData();
 
   // Category filter
   document.querySelectorAll(".filter-pill[data-category]").forEach((btn) => {
@@ -396,8 +407,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Product grid delegation
-  $("productGrid").addEventListener("click", (e) => {
+  // Product grid actions
+  $("productGrid").addEventListener("click", async (e) => {
     const chip = e.target.closest(".material-chip");
     if (chip) {
       state.selectedMaterials[chip.dataset.productId] = chip.dataset.materialId;
@@ -405,16 +416,148 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    const addBtn = e.target.closest(".add-bag-btn");
-    if (addBtn) {
-      addToBag(addBtn.dataset.id);
+    const likeBtn = e.target.closest("[data-like-product]");
+    if (likeBtn) {
+      if (!state.user) {
+        openAuthModal();
+        showToast("Sign in with your name & password to like pieces.");
+        return;
+      }
+      try {
+        await toggleProductLike(likeBtn.dataset.likeProduct, state.user.userId);
+        await refreshSocialData();
+      } catch (err) {
+        showToast(err.message);
+      }
       return;
     }
 
-    const quickBtn = e.target.closest(".quick-enquire-btn");
-    if (quickBtn) {
-      addToBag(quickBtn.dataset.id);
-      $("enquire").scrollIntoView({ behavior: "smooth" });
+    const chatBtn = e.target.closest(".open-chat-btn");
+    if (chatBtn) {
+      openProductChat(chatBtn.dataset.id);
+      return;
+    }
+
+    const addBtn = e.target.closest(".add-bag-btn");
+    if (addBtn) {
+      addToBag(addBtn.dataset.id);
+    }
+  });
+
+  // Product Chat Modal
+  $("closeProductChatBtn").addEventListener("click", () => {
+    $("productChatOverlay").classList.remove("open");
+    state.activeChatProductId = null;
+  });
+
+  $("chatLikeBtn").addEventListener("click", async () => {
+    if (!state.user) {
+      openAuthModal();
+      showToast("Sign in with your name & password to like.");
+      return;
+    }
+    try {
+      await toggleProductLike(state.activeChatProductId, state.user.userId);
+      await refreshSocialData();
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  $("starPicker").addEventListener("click", (e) => {
+    const btn = e.target.closest(".star-btn");
+    if (!btn) return;
+    state.selectedRating = Number(btn.dataset.star);
+    document.querySelectorAll("#starPicker .star-btn").forEach((s) => {
+      s.classList.toggle("active", Number(s.dataset.star) <= state.selectedRating);
+    });
+  });
+
+  $("productCommentForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!state.user) {
+      openAuthModal();
+      showToast("Please sign in with your name & password to comment.");
+      return;
+    }
+    const product = PRODUCTS.find((p) => p.id === state.activeChatProductId);
+    try {
+      await postComment({
+        userId: state.user.userId,
+        username: state.user.username,
+        productId: state.activeChatProductId,
+        pieceName: product?.name || "Collection",
+        rating: state.selectedRating,
+        text: $("productCommentText").value
+      });
+      $("productCommentText").value = "";
+      showToast("Review posted!");
+      await refreshSocialData();
+    } catch (err) {
+      showToast(err.message);
+      await verifySessionBanStatus();
+    }
+  });
+
+  $("productCommentList").addEventListener("click", async (e) => {
+    const likeBtn = e.target.closest(".comment-like-btn");
+    if (likeBtn) {
+      if (!state.user) {
+        openAuthModal();
+        showToast("Sign in to like comments.");
+        return;
+      }
+      try {
+        await toggleCommentLike(likeBtn.dataset.cid, state.user.userId);
+        await refreshSocialData();
+      } catch (err) {
+        showToast(err.message);
+      }
+      return;
+    }
+
+    const replyBtn = e.target.closest(".show-reply-btn");
+    if (replyBtn) {
+      const cid = replyBtn.dataset.cid;
+      const targetUser = replyBtn.dataset.user;
+      const slot = document.getElementById(`reply-slot-${cid}`);
+      if (slot.innerHTML) {
+        slot.innerHTML = "";
+        return;
+      }
+      slot.innerHTML = `
+        <form class="reply-form" data-parent="${cid}" data-reply-to="${escapeHtml(targetUser)}">
+          <input type="text" class="form-control" placeholder="Reply to ${escapeHtml(targetUser)}..." required />
+          <button type="submit" class="btn btn-primary btn-sm">Reply</button>
+        </form>`;
+    }
+  });
+
+  $("productCommentList").addEventListener("submit", async (e) => {
+    const form = e.target.closest(".reply-form");
+    if (!form) return;
+    e.preventDefault();
+    if (!state.user) {
+      openAuthModal();
+      showToast("Sign in with your name & password to reply.");
+      return;
+    }
+    const input = form.querySelector("input");
+    const product = PRODUCTS.find((p) => p.id === state.activeChatProductId);
+    try {
+      await postComment({
+        userId: state.user.userId,
+        username: state.user.username,
+        productId: state.activeChatProductId,
+        pieceName: product?.name || "Collection",
+        text: input.value,
+        parentId: form.dataset.parent,
+        replyToUser: form.dataset.replyTo
+      });
+      showToast("Reply posted!");
+      await refreshSocialData();
+    } catch (err) {
+      showToast(err.message);
     }
   });
 
@@ -424,9 +567,9 @@ document.addEventListener("DOMContentLoaded", () => {
   $("bagOverlay").addEventListener("click", (e) => {
     if (e.target === $("bagOverlay")) $("bagOverlay").classList.remove("open");
   });
-  $("proceedToEnquiryBtn").addEventListener("click", () => {
+  $("attachToAdminMsgBtn").addEventListener("click", () => {
     $("bagOverlay").classList.remove("open");
-    $("enquire").scrollIntoView({ behavior: "smooth" });
+    $("contact-admin").scrollIntoView({ behavior: "smooth" });
   });
   $("bagItemsContainer").addEventListener("click", (e) => {
     const btn = e.target.closest(".bag-qty-btn");
@@ -444,6 +587,7 @@ document.addEventListener("DOMContentLoaded", () => {
       state.user = null;
       localStorage.removeItem("niparta_user");
       updateAuthUI();
+      renderProducts();
       showToast("Signed out.");
     } else {
       openAuthModal();
@@ -482,6 +626,8 @@ document.addEventListener("DOMContentLoaded", () => {
       updateAuthUI();
       closeAuthModal();
       $("authForm").reset();
+      renderProducts();
+      if (state.activeChatProductId) renderProductChat();
       showToast(`Welcome, ${user.username}!`);
     } catch (err) {
       errEl.textContent = err.message;
@@ -491,108 +637,28 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Comments
-  $("commentForm").addEventListener("submit", async (e) => {
+  // Direct Message Admin Form
+  $("adminMsgForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!state.user) {
-      openAuthModal();
-      showToast("Please sign in with your name & password to comment.");
-      return;
-    }
-    try {
-      await postComment({
-        userId: state.user.userId,
-        username: state.user.username,
-        pieceName: $("commentPiece").value,
-        text: $("commentText").value
-      });
-      $("commentText").value = "";
-      showToast("Reflection posted!");
-      await loadComments();
-    } catch (err) {
-      showToast(err.message);
-      await verifySessionBanStatus();
-    }
-  });
-
-  // Enquiry + Discord Webhook
-  $("enquiryForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const btn = $("enquirySubmitBtn");
+    const btn = $("adminMsgSubmitBtn");
     btn.disabled = true;
-    btn.textContent = "Sending to Atelier...";
+    btn.textContent = "Sending...";
 
-    const totalUsd = state.bag.reduce((sum, i) => sum + i.unitPrice * i.qty, 0);
     try {
-      await submitEnquiry({
-        senderName: $("enquiryName").value.trim(),
+      await submitAdminMessage({
+        senderName: $("msgName").value.trim(),
+        senderEmail: $("msgEmail").value.trim(),
         userId: state.user?.userId || null,
-        contactMethod: $("enquiryMethod").value,
-        contactInfo: $("enquiryContact").value.trim(),
         items: state.bag,
-        totalUsd,
-        message: $("enquiryMessage").value.trim()
+        message: $("msgBody").value.trim()
       });
-      $("enquiryForm").reset();
-      showToast("Enquiry sent! Our Bali atelier will reach out shortly.");
+      $("adminMsgForm").reset();
+      showToast("Message sent to Admin & Studio Channel!");
     } catch (err) {
-      showToast(`Could not send enquiry: ${err.message}`);
+      showToast(`Could not send message: ${err.message}`);
     } finally {
       btn.disabled = false;
-      btn.textContent = "Send Jewellery Enquiry";
-    }
-  });
-
-  // Admin Modal
-  $("adminTriggerBtn").addEventListener("click", () => {
-    $("adminOverlay").classList.add("open");
-    if (state.adminUnlocked) renderAdminContent();
-  });
-  $("closeAdminBtn").addEventListener("click", () => $("adminOverlay").classList.remove("open"));
-  $("adminLoginForm").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const u = $("adminUser").value.trim();
-    const pHash = await sha256($("adminPass").value);
-    if (u === ADMIN_USERNAME && pHash === ADMIN_PASS_HASH) {
-      state.adminUnlocked = true;
-      $("adminLoginView").style.display = "none";
-      $("adminDashboardView").style.display = "block";
-      $("adminError").style.display = "none";
-      renderAdminContent();
-    } else {
-      $("adminError").textContent = "Invalid admin credentials.";
-      $("adminError").style.display = "block";
-    }
-  });
-
-  document.querySelectorAll("[data-admin-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-admin-tab]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.adminTab = btn.dataset.adminTab;
-      renderAdminContent();
-    });
-  });
-
-  $("adminRefreshBtn").addEventListener("click", renderAdminContent);
-
-  $("adminContentArea").addEventListener("click", async (e) => {
-    const banBtn = e.target.closest(".toggle-ban-btn");
-    if (banBtn) {
-      const userId = banBtn.dataset.userid;
-      const currentlyBanned = banBtn.dataset.banned === "1";
-      await setUserBanned(userId, !currentlyBanned);
-      showToast(!currentlyBanned ? `Banned ${userId}` : `Unbanned ${userId}`);
-      renderAdminContent();
-      return;
-    }
-
-    const delBtn = e.target.closest(".delete-comment-btn");
-    if (delBtn) {
-      await deleteCommentById(delBtn.dataset.id);
-      showToast("Comment deleted.");
-      renderAdminContent();
-      loadComments();
+      btn.textContent = "Send Message to Admin";
     }
   });
 });
