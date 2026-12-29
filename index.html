@@ -1,1 +1,305 @@
-<button>neveca</button>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NIPARTA BALI — Handcrafted Island Jewelry &amp; Bespoke Materials</title>
+  <meta name="description" content="Handcrafted Balinese jewelry inspired by tropical petals, coastal pearls, and sunlit earth. Customize your piece's material and enquire directly with our Canggu atelier." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Navigation -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#home" class="brand">
+        <span class="brand-title">NIPARTA</span>
+        <span class="brand-sub">Bali • Handcrafted Jewelry</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a href="#home">Home</a>
+        <a href="#collection">Collection</a>
+        <a href="#story">Our Craft</a>
+        <a href="#community">Reflections</a>
+        <a href="#enquire">Enquire</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button id="authTriggerBtn" class="btn btn-outline btn-sm" type="button">Sign In</button>
+        <button id="bagTriggerBtn" class="btn bag-pill btn-sm" type="button">
+          Selection <span id="bagCount" class="bag-count">0</span>
+        </button>
+        <button id="adminTriggerBtn" class="btn btn-outline btn-sm" type="button" title="Atelier Admin">neveca</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section id="home" class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="eyebrow">Canggu &amp; Ubud Atelier • Island Editions</span>
+        <h1>Earth-cast <em>treasures</em> shaped by Bali’s light.</h1>
+        <p>
+          Inspired by delicate tropical petals, baroque coastal pearls, and organic hammered metals.
+          Select your favorite silhouettes, choose your preferred material finish, and enquire directly with our studio.
+        </p>
+        <div class="hero-cta">
+          <a href="#collection" class="btn btn-primary">Explore Collection</a>
+          <a href="#enquire" class="btn btn-outline">Bespoke Enquiry</a>
+        </div>
+        <div class="hero-badges">
+          <span>✦ Hand-cast in Bali</span>
+          <span>✦ Custom Material Finishes</span>
+          <span>✦ Direct Atelier Concierge</span>
+        </div>
+      </div>
+
+      <div class="hero-media">
+        <div class="hero-image-wrap">
+          <img src="./assets/images/hero-bali-jewelry.jpg" alt="Handcrafted Balinese gold petal earrings, hammered cuff bracelet, and baroque pearl ring on travertine stone" />
+        </div>
+        <div class="hero-float-card">
+          <strong>Made to Your Finish</strong>
+          <span>18k Gold Vermeil • 925 Sterling Silver • Raw Balinese Brass</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Collection Showcase -->
+  <section id="collection" class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">The Curated Showcase</span>
+          <h2>Select Your Pieces &amp; Material</h2>
+          <p>Each silhouette can be crafted in your choice of precious metal. Choose a finish below to preview updated pricing and add pieces to your enquiry selection.</p>
+        </div>
+        <div class="filter-bar" role="tablist" aria-label="Jewelry categories">
+          <button class="filter-pill active" data-category="all" type="button">All Pieces</button>
+          <button class="filter-pill" data-category="earrings" type="button">Earrings</button>
+          <button class="filter-pill" data-category="rings" type="button">Rings</button>
+          <button class="filter-pill" data-category="necklaces" type="button">Necklaces</button>
+          <button class="filter-pill" data-category="bracelets" type="button">Bracelets</button>
+        </div>
+      </div>
+
+      <div id="productGrid" class="product-grid"></div>
+    </div>
+  </section>
+
+  <!-- Craft & Story -->
+  <section id="story" class="section section-sand">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <span class="eyebrow">Earthy Bali Philosophy</span>
+          <h2>Delicate forms, rooted in island craft.</h2>
+        </div>
+        <p>Echoing the effortless coastal spirit of Canggu and Kerobokan boutiques, every Niparta piece is forged in small batches by Balinese silversmiths.</p>
+      </div>
+
+      <div class="story-grid">
+        <article class="story-card">
+          <h3>01. Organic Silhouettes</h3>
+          <p>From <em>Calia Petal</em> drops to <em>Elara Baroque</em> pearls, our forms capture the gentle asymmetry of frangipani blooms and ocean tides.</p>
+        </article>
+        <article class="story-card">
+          <h3>02. Custom Materiality</h3>
+          <p>Whether you prefer warm 18k Recycled Gold Vermeil, cool 925 Sterling Silver, or sun-aged Raw Balinese Brass, each piece is finished to order.</p>
+        </article>
+        <article class="story-card">
+          <h3>03. Personal Concierge</h3>
+          <p>No automated checkout guesswork—curate your selection and send an enquiry directly to our atelier team for sizing, custom stones, and worldwide shipping.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Community Reflections & Direct Enquiry -->
+  <section id="community" class="section">
+    <div class="container two-col">
+      <!-- Comments Panel -->
+      <div class="panel-card">
+        <span class="eyebrow">Community Reflections</span>
+        <h2 style="font-family: var(--font-display); font-size: 2rem; margin-bottom: 0.4rem;">Collector Notes</h2>
+        <p style="font-size: 0.88rem; color: var(--ink-bark); margin-bottom: 1.1rem;">
+          Sign in with just your <strong>name and password</strong> (no email needed) to share thoughts on our pieces or custom finishes.
+        </p>
+
+        <div id="commentAuthBanner" style="margin-bottom: 1rem;"></div>
+
+        <form id="commentForm">
+          <div class="form-group">
+            <label for="commentPiece">Piece (optional)</label>
+            <select id="commentPiece" class="form-control">
+              <option value="General Collection">General Collection</option>
+              <option value="Calia Petal Drops">Calia Petal Drops</option>
+              <option value="Rossa Bloom Studs">Rossa Bloom Studs</option>
+              <option value="Elara Baroque Pearl Ring">Elara Baroque Pearl Ring</option>
+              <option value="Vella Wing Ear Cuffs">Vella Wing Ear Cuffs</option>
+              <option value="Surya Hammered Cuff">Surya Hammered Cuff</option>
+              <option value="Uluwatu Sun Pendant">Uluwatu Sun Pendant</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="commentText">Your Note</label>
+            <textarea id="commentText" class="form-control" rows="3" placeholder="Share what you love about a piece or custom finish..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">Post Reflection</button>
+        </form>
+
+        <div id="commentList" class="comment-list">
+          <p style="font-size: 0.85rem; color: var(--ink-muted);">Loading community notes...</p>
+        </div>
+      </div>
+
+      <!-- Enquiry Panel -->
+      <div id="enquire" class="panel-card">
+        <span class="eyebrow">Direct Atelier Concierge</span>
+        <h2 style="font-family: var(--font-display); font-size: 2rem; margin-bottom: 0.4rem;">Enquire Your Selection</h2>
+        <p style="font-size: 0.88rem; color: var(--ink-bark); margin-bottom: 1.1rem;">
+          Leave your contact details and any custom sizing or material requests. Your enquiry is delivered straight to our studio channel.
+        </p>
+
+        <div id="enquirySelectionSummary" style="background: var(--bg-sand); padding: 0.85rem 1rem; border-radius: var(--radius-md); margin-bottom: 1rem; font-size: 0.84rem;">
+          No pieces selected yet — you can still send a general enquiry, or add pieces from the collection above.
+        </div>
+
+        <form id="enquiryForm">
+          <div class="form-group">
+            <label for="enquiryName">Your Name *</label>
+            <input id="enquiryName" type="text" class="form-control" required placeholder="e.g. Rea" />
+          </div>
+          <div class="form-group">
+            <label for="enquiryMethod">Preferred Contact Method</label>
+            <select id="enquiryMethod" class="form-control">
+              <option value="WhatsApp">WhatsApp</option>
+              <option value="Instagram DM">Instagram DM</option>
+              <option value="Phone / Telegram">Phone / Telegram</option>
+              <option value="Email">Email</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="enquiryContact">Contact Info (Handle / Number / Email) *</label>
+            <input id="enquiryContact" type="text" class="form-control" required placeholder="e.g. +62 812... or @yourhandle" />
+          </div>
+          <div class="form-group">
+            <label for="enquiryMessage">Message &amp; Custom Notes *</label>
+            <textarea id="enquiryMessage" class="form-control" rows="3" required placeholder="Tell us your ring size, preferred finish, or delivery destination..."></textarea>
+          </div>
+          <button type="submit" id="enquirySubmitBtn" class="btn btn-gold" style="width: 100%;">Send Jewellery Enquiry</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container footer-inner">
+      <div>
+        <strong style="font-family: var(--font-display); font-size: 1.3rem; letter-spacing: 0.12em;">NIPARTA BALI</strong>
+        <p style="color: rgba(242, 234, 224, 0.72); font-size: 0.8rem;">Handcrafted Island Jewelry • Canggu • Ubud • Worldwide</p>
+      </div>
+      <div style="color: rgba(242, 234, 224, 0.72); font-size: 0.8rem;">
+        © 2026 Niparta Jewelry Collection. All pieces finished to order.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Selection Bag Drawer -->
+  <div id="bagOverlay" class="overlay drawer-overlay" aria-hidden="true">
+    <div class="drawer" role="dialog" aria-label="Your Jewelry Selection">
+      <div class="modal-header">
+        <h3>Your Selection</h3>
+        <button class="close-btn" id="closeBagBtn" type="button">&times;</button>
+      </div>
+      <div id="bagItemsContainer" style="flex: 1;"></div>
+      <div style="border-top: 1px solid var(--border-warm); padding-top: 1rem;">
+        <div style="display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 0.9rem;">
+          <span>Estimated Total</span>
+          <span id="bagTotal">$0 USD</span>
+        </div>
+        <button id="proceedToEnquiryBtn" class="btn btn-primary" style="width: 100%;" type="button">
+          Proceed to Enquiry Form
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Auth Modal (Name + Password only) -->
+  <div id="authOverlay" class="overlay" aria-hidden="true">
+    <div class="modal" style="max-width: 430px;" role="dialog" aria-label="Member Sign In">
+      <div class="modal-header">
+        <h3 id="authModalTitle">Sign In</h3>
+        <button class="close-btn" id="closeAuthBtn" type="button">&times;</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--ink-bark); margin-bottom: 1rem;">
+        Only your <strong>name</strong> and <strong>password</strong> are needed—no email required.
+      </p>
+      <div class="filter-bar" style="margin-bottom: 1rem;">
+        <button id="tabLoginBtn" class="filter-pill active" type="button">Sign In</button>
+        <button id="tabRegisterBtn" class="filter-pill" type="button">Create Account</button>
+      </div>
+      <form id="authForm">
+        <div class="form-group">
+          <label for="authUsername">Name</label>
+          <input id="authUsername" type="text" class="form-control" required placeholder="Your display name" />
+        </div>
+        <div class="form-group">
+          <label for="authPassword">Password</label>
+          <input id="authPassword" type="password" class="form-control" required placeholder="At least 3 characters" />
+        </div>
+        <p id="authError" style="color: #9f3a38; font-size: 0.82rem; margin-bottom: 0.75rem; display: none;"></p>
+        <button type="submit" id="authSubmitBtn" class="btn btn-primary" style="width: 100%;">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Panel Modal -->
+  <div id="adminOverlay" class="overlay" aria-hidden="true">
+    <div class="modal" role="dialog" aria-label="Atelier Admin Panel">
+      <div class="modal-header">
+        <h3>Atelier Admin Panel</h3>
+        <button class="close-btn" id="closeAdminBtn" type="button">&times;</button>
+      </div>
+
+      <div id="adminLoginView">
+        <p style="font-size: 0.86rem; color: var(--ink-bark); margin-bottom: 1rem;">
+          Authorized studio access to monitor users, manage bans, and review enquiries.
+        </p>
+        <form id="adminLoginForm">
+          <div class="form-group">
+            <label for="adminUser">Admin Username</label>
+            <input id="adminUser" type="text" class="form-control" required placeholder="Username" />
+          </div>
+          <div class="form-group">
+            <label for="adminPass">Password</label>
+            <input id="adminPass" type="password" class="form-control" required placeholder="Password" />
+          </div>
+          <p id="adminError" style="color: #9f3a38; font-size: 0.82rem; margin-bottom: 0.75rem; display: none;"></p>
+          <button type="submit" class="btn btn-primary">Unlock Admin Panel</button>
+        </form>
+      </div>
+
+      <div id="adminDashboardView" style="display: none;">
+        <div class="admin-tabs">
+          <button class="filter-pill active" data-admin-tab="users" type="button">Users</button>
+          <button class="filter-pill" data-admin-tab="comments" type="button">Comments</button>
+          <button class="filter-pill" data-admin-tab="enquiries" type="button">Enquiries</button>
+          <button id="adminRefreshBtn" class="btn btn-outline btn-sm" style="margin-left: auto;" type="button">Refresh</button>
+        </div>
+        <div id="adminContentArea">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
